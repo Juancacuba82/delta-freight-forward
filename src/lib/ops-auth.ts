@@ -8,28 +8,8 @@ function secret() {
   return process.env.OPS_SECRET || "delta-freight-dev-secret-change-me";
 }
 
-function users(): Record<string, string> {
-  const raw = process.env.OPS_USERS || "admin:delta2027";
-  const map: Record<string, string> = {};
-  for (const pair of raw.split(",")) {
-    const [user, ...rest] = pair.trim().split(":");
-    const pass = rest.join(":");
-    if (user && pass) map[user.trim()] = pass;
-  }
-  return map;
-}
-
 function sign(payload: string) {
   return createHmac("sha256", secret()).update(payload).digest("hex");
-}
-
-export function verifyCredentials(username: string, password: string) {
-  const expected = users()[username];
-  if (!expected) return false;
-  const a = Buffer.from(expected);
-  const b = Buffer.from(password);
-  if (a.length !== b.length) return false;
-  return timingSafeEqual(a, b);
 }
 
 export function makeSession(username: string) {
@@ -49,7 +29,6 @@ export function readSession(token: string | undefined) {
   const b = Buffer.from(expected);
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
   if (Number(exp) < Date.now()) return null;
-  if (!users()[username]) return null;
   return username;
 }
 

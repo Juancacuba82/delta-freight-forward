@@ -25,3 +25,13 @@ create table if not exists public.leads (
 );
 
 alter table public.leads enable row level security;
+
+create table if not exists public.ops_users (
+  id uuid primary key,
+  username text unique not null,
+  "passwordHash" text not null,
+  "createdAt" timestamptz not null default now(),
+  "createdBy" text
+);
+
+alter table public.ops_users enable row level security;

@@ -35,6 +35,12 @@ export function OpsShell({
             </span>
           </Link>
           <div className="flex items-center gap-3">
+            <Link href="/ops" className="hidden text-sm text-mist hover:text-paper sm:inline">
+              {t.ops.inbox}
+            </Link>
+            <Link href="/ops/admins" className="text-sm text-mist hover:text-paper">
+              {t.ops.admins}
+            </Link>
             <LanguageSwitcher />
             <button type="button" className="btn btn-ghost py-2 text-sm" onClick={logout}>
               {t.ops.logout}
