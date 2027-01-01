@@ -21,8 +21,17 @@ create table if not exists public.leads (
   email text,
   phone text,
   preferred text,
-  lang text
+  lang text,
+  "opsNote" text,
+  "nextContactAt" text,
+  "opsNoteBy" text,
+  "opsNoteAt" text
 );
+
+alter table public.leads add column if not exists "opsNote" text;
+alter table public.leads add column if not exists "nextContactAt" text;
+alter table public.leads add column if not exists "opsNoteBy" text;
+alter table public.leads add column if not exists "opsNoteAt" text;
 
 alter table public.leads enable row level security;
 

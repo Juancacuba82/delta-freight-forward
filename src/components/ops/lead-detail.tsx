@@ -17,6 +17,10 @@ export function OpsLeadDetail() {
   const [user, setUser] = useState("");
   const [role, setRole] = useState<"admin" | "seller">("seller");
   const [lead, setLead] = useState<StoredLead | null>(null);
+  const [opsNote, setOpsNote] = useState("");
+  const [nextContactAt, setNextContactAt] = useState("");
+  const [noteBusy, setNoteBusy] = useState(false);
+  const [noteMsg, setNoteMsg] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -35,6 +39,8 @@ export function OpsLeadDetail() {
       }
       const data = await res.json();
       setLead(data.lead);
+      setOpsNote(data.lead.opsNote ?? "");
+      setNextContactAt(data.lead.nextContactAt ?? "");
     })();
   }, [params.id, router]);
 
@@ -47,6 +53,30 @@ export function OpsLeadDetail() {
     });
     const data = await res.json();
     if (res.ok) setLead(data.lead);
+  }
+
+  async function saveFollowup(e: React.FormEvent) {
+    e.preventDefault();
+    if (!lead) return;
+    setNoteBusy(true);
+    setNoteMsg("");
+    const res = await fetch(`/api/ops/leads/${lead.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ opsNote, nextContactAt }),
+    });
+    const data = await res.json();
+    setNoteBusy(false);
+    if (!res.ok) {
+      setNoteMsg(
+        data.error === "need-followup-columns" ? t.ops.needFollowupColumns : String(data.error ?? "error"),
+      );
+      return;
+    }
+    setLead(data.lead);
+    setOpsNote(data.lead.opsNote ?? "");
+    setNextContactAt(data.lead.nextContactAt ?? "");
+    setNoteMsg(t.ops.noteSaved);
   }
 
   if (!user || !lead) {
@@ -106,6 +136,53 @@ export function OpsLeadDetail() {
             </button>
           ))}
         </div>
+
+        <form
+          onSubmit={saveFollowup}
+          className="mt-8 space-y-4 rounded-3xl border border-paper/10 bg-steel p-6"
+        >
+          <div>
+            <label className="label" htmlFor="opsNote">
+              {t.ops.teamNote}
+            </label>
+            <textarea
+              id="opsNote"
+              className="field min-h-28"
+              value={opsNote}
+              placeholder={t.ops.teamNoteHint}
+              onChange={(e) => setOpsNote(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="label" htmlFor="nextContactAt">
+              {t.ops.nextContact}
+            </label>
+            <input
+              id="nextContactAt"
+              className="field"
+              type="date"
+              value={nextContactAt}
+              onChange={(e) => setNextContactAt(e.target.value)}
+            />
+          </div>
+          {lead.opsNoteBy ? (
+            <p className="text-xs text-mist">
+              {t.ops.lastUpdatedBy}: {lead.opsNoteBy}
+              {lead.opsNoteAt
+                ? ` · ${new Date(lead.opsNoteAt).toLocaleString(lang === "es" ? "es-US" : "en-US")}`
+                : ""}
+            </p>
+          ) : null}
+          {noteMsg ? (
+            <p className={`text-sm ${noteMsg === t.ops.noteSaved ? "text-gold" : "text-signal"}`}>
+              {noteMsg}
+            </p>
+          ) : null}
+          <button type="submit" className="btn btn-primary" disabled={noteBusy}>
+            {noteBusy ? <span className="spin" /> : null}
+            {t.ops.saveNote}
+          </button>
+        </form>
 
         <div className="mt-6 grid gap-3 md:grid-cols-3">
           <a href={wa} target="_blank" rel="noreferrer" className="btn btn-primary">

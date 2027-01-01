@@ -86,6 +86,13 @@ export async function getLead(id: string): Promise<StoredLead | null> {
 }
 
 export async function updateLeadStatus(id: string, status: LeadStatus) {
+  return updateLead(id, { status });
+}
+
+export async function updateLead(
+  id: string,
+  patch: Partial<Pick<StoredLead, "status" | "opsNote" | "nextContactAt" | "opsNoteBy" | "opsNoteAt">>,
+) {
   const sb = await supabaseConfig();
   if (!sb) throw new Error("supabase-not-configured");
   const res = await fetch(
@@ -93,10 +100,16 @@ export async function updateLeadStatus(id: string, status: LeadStatus) {
     {
       method: "PATCH",
       headers: sb.headers,
-      body: JSON.stringify({ status }),
+      body: JSON.stringify(patch),
     },
   );
-  if (!res.ok) throw new Error(`Supabase update failed (${res.status})`);
+  if (!res.ok) {
+    const text = await res.text();
+    if (text.toLowerCase().includes("opsnote") || text.toLowerCase().includes("nextcontact")) {
+      throw new Error("need-followup-columns");
+    }
+    throw new Error(`Supabase update failed (${res.status})`);
+  }
   const rows = (await res.json()) as StoredLead[];
   return rows[0] ?? null;
 }

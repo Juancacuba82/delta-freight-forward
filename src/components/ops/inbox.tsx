@@ -107,7 +107,13 @@ export function OpsInbox() {
                     {new Date(lead.createdAt).toLocaleString(
                       lang === "es" ? "es-US" : "en-US",
                     )}
+                    {lead.nextContactAt
+                      ? ` · ${t.ops.nextContact}: ${lead.nextContactAt}`
+                      : ""}
                   </p>
+                  {lead.opsNote ? (
+                    <p className="mt-2 line-clamp-2 text-sm text-paper/80">{lead.opsNote}</p>
+                  ) : null}
                   <div className="mt-3 flex gap-3 text-mist">
                     <MessageCircle size={16} />
                     <Phone size={16} />

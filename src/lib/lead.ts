@@ -27,6 +27,10 @@ export type StoredLead = LeadPayload & {
   reference: string;
   status: LeadStatus;
   createdAt: string;
+  opsNote?: string;
+  nextContactAt?: string;
+  opsNoteBy?: string;
+  opsNoteAt?: string;
 };
 
 export const emptyLead = (): LeadPayload => ({
