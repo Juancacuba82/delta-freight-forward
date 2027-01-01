@@ -1,26 +1,224 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --abyss: #0b1f33;
+  --steel: #12283f;
+  --steel-2: #1a3552;
+  --mist: #a8b4c4;
+  --paper: #f4f1ea;
+  --fog: #e8eef2;
+  --teal: #1f6f7a;
+  --teal-bright: #2a8b97;
+  --gold: #c4a35a;
+  --gold-bright: #d4b56e;
+  --signal: #c23b3b;
+  --ok: #3d9b7a;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-abyss: var(--abyss);
+  --color-steel: var(--steel);
+  --color-steel-2: var(--steel-2);
+  --color-mist: var(--mist);
+  --color-paper: var(--paper);
+  --color-fog: var(--fog);
+  --color-teal: var(--teal);
+  --color-teal-bright: var(--teal-bright);
+  --color-gold: var(--gold);
+  --color-gold-bright: var(--gold-bright);
+  --color-signal: var(--signal);
+  --color-ok: var(--ok);
   --font-sans: var(--font-geist-sans);
+  --font-display: var(--font-instrument);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--abyss);
+  color: var(--paper);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--gold) 40%, transparent);
+  color: var(--paper);
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.grain {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border-radius: 999px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition:
+    transform 160ms ease,
+    background 160ms ease,
+    box-shadow 160ms ease,
+    border-color 160ms ease,
+    opacity 160ms ease;
+  cursor: pointer;
+  user-select: none;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--teal);
+  color: var(--paper);
+  padding: 0.9rem 1.45rem;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 35%, transparent);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--teal-bright);
+  box-shadow:
+    0 0 0 1px var(--gold),
+    0 12px 30px color-mix(in srgb, var(--teal) 35%, transparent);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--paper);
+  padding: 0.9rem 1.35rem;
+  border: 1px solid color-mix(in srgb, var(--paper) 18%, transparent);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--gold) 70%, transparent);
+  background: color-mix(in srgb, var(--paper) 4%, transparent);
+}
+
+.card-select {
+  text-align: left;
+  width: 100%;
+  border-radius: 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--paper) 12%, transparent);
+  background: color-mix(in srgb, var(--steel) 88%, transparent);
+  padding: 1.15rem 1.2rem;
+  cursor: pointer;
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    background 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.card-select:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--gold) 45%, transparent);
+}
+
+.card-select[data-active="true"] {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--teal) 22%, var(--steel));
+  box-shadow: 0 0 0 1px var(--gold);
+  transform: scale(1.01);
+}
+
+.field {
+  width: 100%;
+  border-radius: 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--paper) 14%, transparent);
+  background: color-mix(in srgb, var(--abyss) 55%, var(--steel));
+  color: var(--paper);
+  padding: 0.85rem 1rem;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.field::placeholder {
+  color: color-mix(in srgb, var(--mist) 70%, transparent);
+}
+
+.field:hover {
+  border-color: color-mix(in srgb, var(--paper) 28%, transparent);
+}
+
+.field:focus {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 22%, transparent);
+}
+
+.label {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--mist);
+  margin-bottom: 0.45rem;
+}
+
+.spin {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid color-mix(in srgb, var(--paper) 25%, transparent);
+  border-top-color: var(--paper);
+  border-radius: 999px;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise {
+  animation: rise 0.7s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .rise,
+  .spin,
+  .btn,
+  .card-select {
+    animation: none !important;
+    transition: none !important;
+  }
 }

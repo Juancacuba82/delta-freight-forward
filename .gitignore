@@ -33,6 +33,9 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# local lead store (Supabase is used in production)
+/data/*.json
+
 # vercel
 .vercel
 

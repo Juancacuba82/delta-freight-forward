@@ -1,0 +1,100 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Mail, MessageCircle, Phone } from "lucide-react";
+import { OpsShell } from "./ops-shell";
+import { useI18n } from "@/i18n/language-context";
+import type { StoredLead } from "@/lib/lead";
+
+export function OpsInbox() {
+  const { t, lang } = useI18n();
+  const router = useRouter();
+  const [user, setUser] = useState("");
+  const [leads, setLeads] = useState<StoredLead[] | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      const session = await fetch("/api/ops/session");
+      if (!session.ok) {
+        router.replace("/ops/login");
+        return;
+      }
+      const s = await session.json();
+      setUser(s.user);
+      const res = await fetch("/api/ops/leads");
+      if (!res.ok) {
+        router.replace("/ops/login");
+        return;
+      }
+      const data = await res.json();
+      setLeads(data.leads);
+    })();
+  }, [router]);
+
+  const statusLabel = {
+    new: t.ops.new,
+    contacted: t.ops.contacted,
+    quoted: t.ops.quoted,
+    closed: t.ops.closed,
+  };
+
+  if (!user || !leads) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-mist">
+        <span className="spin" />
+      </div>
+    );
+  }
+
+  return (
+    <OpsShell user={user}>
+      <div className="mx-auto max-w-6xl px-5 py-10">
+        <p className="label text-gold">{t.ops.inbox}</p>
+        <h1 className="mt-2 font-display text-4xl">{t.ops.title}</h1>
+        {leads.length === 0 ? (
+          <p className="mt-8 text-mist">{t.ops.empty}</p>
+        ) : (
+          <ul className="mt-8 space-y-3">
+            {leads.map((lead) => (
+              <li key={lead.id}>
+                <Link
+                  href={`/ops/${lead.id}`}
+                  className="block rounded-2xl border border-paper/10 bg-steel p-5 transition hover:-translate-y-0.5 hover:border-gold/40"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="font-mono text-sm text-gold">{lead.reference}</p>
+                      <p className="mt-1 text-lg font-semibold">
+                        {lead.companyName} · {lead.contactName}
+                      </p>
+                      <p className="mt-1 text-sm text-mist">
+                        {lead.originPort} → {lead.destinationCountry}
+                        {lead.destinationPort ? ` (${lead.destinationPort})` : ""} ·{" "}
+                        {lead.cargoStatus} · {lead.equipment} × {lead.quantity}
+                      </p>
+                    </div>
+                    <span className="rounded-full border border-gold/30 px-3 py-1 text-xs uppercase tracking-wide text-gold">
+                      {statusLabel[lead.status]}
+                    </span>
+                  </div>
+                  <p className="mt-3 text-xs text-mist">
+                    {new Date(lead.createdAt).toLocaleString(
+                      lang === "es" ? "es-US" : "en-US",
+                    )}
+                  </p>
+                  <div className="mt-3 flex gap-3 text-mist">
+                    <MessageCircle size={16} />
+                    <Phone size={16} />
+                    <Mail size={16} />
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </OpsShell>
+  );
+}

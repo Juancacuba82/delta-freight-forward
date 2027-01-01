@@ -1,0 +1,134 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { ArrowLeft, Mail, MessageCircle, Phone } from "lucide-react";
+import Link from "next/link";
+import { OpsShell } from "./ops-shell";
+import { useI18n } from "@/i18n/language-context";
+import type { LeadStatus, StoredLead } from "@/lib/lead";
+
+const STATUSES: LeadStatus[] = ["new", "contacted", "quoted", "closed"];
+
+export function OpsLeadDetail() {
+  const { t, lang } = useI18n();
+  const router = useRouter();
+  const params = useParams<{ id: string }>();
+  const [user, setUser] = useState("");
+  const [lead, setLead] = useState<StoredLead | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      const session = await fetch("/api/ops/session");
+      if (!session.ok) {
+        router.replace("/ops/login");
+        return;
+      }
+      const s = await session.json();
+      setUser(s.user);
+      const res = await fetch(`/api/ops/leads/${params.id}`);
+      if (!res.ok) {
+        router.replace("/ops");
+        return;
+      }
+      const data = await res.json();
+      setLead(data.lead);
+    })();
+  }, [params.id, router]);
+
+  async function setStatus(status: LeadStatus) {
+    if (!lead) return;
+    const res = await fetch(`/api/ops/leads/${lead.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    });
+    const data = await res.json();
+    if (res.ok) setLead(data.lead);
+  }
+
+  if (!user || !lead) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-mist">
+        <span className="spin" />
+      </div>
+    );
+  }
+
+  const wa = `https://wa.me/${lead.phone.replace(/\D/g, "")}`;
+  const rows: [string, string][] = [
+    ["Ref", lead.reference],
+    ["Company", lead.companyName],
+    ["Contact", lead.contactName],
+    ["Email", lead.email],
+    ["Phone", lead.phone],
+    ["Preferred", lead.preferred],
+    ["Origin", lead.originPort],
+    ["Destination", `${lead.destinationCountry} ${lead.destinationPort}`.trim()],
+    ["Status cargo", lead.cargoStatus],
+    ["Equipment", `${lead.equipment} × ${lead.quantity}`],
+    ["Commodity", lead.commodity || "—"],
+    ["Weight", lead.weightKg || "—"],
+    ["Hazardous", lead.hazardous],
+    ["Ready", lead.readyDate || "—"],
+    ["Inland", lead.inlandPickup === "yes" ? lead.pickupCity || "yes" : "port / CY"],
+    ["Notes", lead.notes || "—"],
+    ["Lang", lead.lang],
+    [
+      "Received",
+      new Date(lead.createdAt).toLocaleString(lang === "es" ? "es-US" : "en-US"),
+    ],
+  ];
+
+  return (
+    <OpsShell user={user}>
+      <div className="mx-auto max-w-3xl px-5 py-10">
+        <Link href="/ops" className="inline-flex items-center gap-2 text-sm text-mist hover:text-paper">
+          <ArrowLeft size={16} />
+          {t.ops.inbox}
+        </Link>
+        <h1 className="mt-4 font-display text-4xl">{lead.companyName}</h1>
+        <p className="mt-1 font-mono text-gold">{lead.reference}</p>
+
+        <p className="label mt-8">{t.ops.status}</p>
+        <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
+          {STATUSES.map((status) => (
+            <button
+              key={status}
+              type="button"
+              data-active={lead.status === status}
+              className="card-select py-3 text-center text-sm"
+              onClick={() => setStatus(status)}
+            >
+              {t.ops[status]}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-6 grid gap-3 md:grid-cols-3">
+          <a href={wa} target="_blank" rel="noreferrer" className="btn btn-primary">
+            <MessageCircle size={16} />
+            WhatsApp
+          </a>
+          <a href={`tel:${lead.phone}`} className="btn btn-ghost">
+            <Phone size={16} />
+            {lead.phone}
+          </a>
+          <a href={`mailto:${lead.email}?subject=${encodeURIComponent(lead.reference)}`} className="btn btn-ghost">
+            <Mail size={16} />
+            {lead.email}
+          </a>
+        </div>
+
+        <dl className="mt-10 divide-y divide-paper/10 rounded-3xl border border-paper/10 bg-steel">
+          {rows.map(([k, v]) => (
+            <div key={k} className="grid grid-cols-[8rem_1fr] gap-4 px-5 py-3 text-sm">
+              <dt className="text-mist">{k}</dt>
+              <dd className="whitespace-pre-wrap">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </OpsShell>
+  );
+}
