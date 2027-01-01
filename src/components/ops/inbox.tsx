@@ -13,6 +13,7 @@ export function OpsInbox() {
   const router = useRouter();
   const [user, setUser] = useState("");
   const [leads, setLeads] = useState<StoredLead[] | null>(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -24,11 +25,17 @@ export function OpsInbox() {
       const s = await session.json();
       setUser(s.user);
       const res = await fetch("/api/ops/leads");
-      if (!res.ok) {
+      if (res.status === 401) {
         router.replace("/ops/login");
         return;
       }
       const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "error");
+        setLeads([]);
+        return;
+      }
+      setError("");
       setLeads(data.leads);
     })();
   }, [router]);
@@ -53,6 +60,7 @@ export function OpsInbox() {
       <div className="mx-auto max-w-6xl px-5 py-10">
         <p className="label text-gold">{t.ops.inbox}</p>
         <h1 className="mt-2 font-display text-4xl">{t.ops.title}</h1>
+        {error && <p className="mt-4 text-sm text-signal">{error}</p>}
         {leads.length === 0 ? (
           <p className="mt-8 text-mist">{t.ops.empty}</p>
         ) : (

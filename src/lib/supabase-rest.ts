@@ -1,19 +1,17 @@
-export function supabaseEnabled() {
-  return Boolean(
-    process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY,
-  );
-}
+import { runtimeEnv } from "./runtime-env";
 
-export function supabaseHeaders() {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+export async function supabaseConfig() {
+  const env = await runtimeEnv();
+  const url = env.SUPABASE_URL?.replace(/\/$/, "");
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return null;
   return {
-    apikey: key,
-    Authorization: `Bearer ${key}`,
-    "Content-Type": "application/json",
-    Prefer: "return=representation",
+    url,
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/json",
+      Prefer: "return=representation",
+    },
   };
-}
-
-export function supabaseUrl(path: string) {
-  return `${process.env.SUPABASE_URL}/rest/v1/${path}`;
 }
