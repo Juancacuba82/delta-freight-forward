@@ -12,6 +12,7 @@ export function OpsInbox() {
   const { t, lang } = useI18n();
   const router = useRouter();
   const [user, setUser] = useState("");
+  const [role, setRole] = useState<"admin" | "seller">("seller");
   const [leads, setLeads] = useState<StoredLead[] | null>(null);
   const [error, setError] = useState("");
 
@@ -24,6 +25,7 @@ export function OpsInbox() {
       }
       const s = await session.json();
       setUser(s.user);
+      setRole(s.role === "admin" ? "admin" : "seller");
       const res = await fetch("/api/ops/leads");
       if (res.status === 401) {
         router.replace("/ops/login");
@@ -56,7 +58,7 @@ export function OpsInbox() {
   }
 
   return (
-    <OpsShell user={user}>
+    <OpsShell user={user} role={role}>
       <div className="mx-auto max-w-6xl px-5 py-10">
         <p className="label text-gold">{t.ops.inbox}</p>
         <h1 className="mt-2 font-display text-4xl">{t.ops.title}</h1>

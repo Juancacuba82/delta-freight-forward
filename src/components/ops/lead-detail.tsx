@@ -15,6 +15,7 @@ export function OpsLeadDetail() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
   const [user, setUser] = useState("");
+  const [role, setRole] = useState<"admin" | "seller">("seller");
   const [lead, setLead] = useState<StoredLead | null>(null);
 
   useEffect(() => {
@@ -26,6 +27,7 @@ export function OpsLeadDetail() {
       }
       const s = await session.json();
       setUser(s.user);
+      setRole(s.role === "admin" ? "admin" : "seller");
       const res = await fetch(`/api/ops/leads/${params.id}`);
       if (!res.ok) {
         router.replace("/ops");
@@ -81,7 +83,7 @@ export function OpsLeadDetail() {
   ];
 
   return (
-    <OpsShell user={user}>
+    <OpsShell user={user} role={role}>
       <div className="mx-auto max-w-3xl px-5 py-10">
         <Link href="/ops" className="inline-flex items-center gap-2 text-sm text-mist hover:text-paper">
           <ArrowLeft size={16} />

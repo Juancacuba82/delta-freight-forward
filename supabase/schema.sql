@@ -30,8 +30,11 @@ create table if not exists public.ops_users (
   id uuid primary key,
   username text unique not null,
   "passwordHash" text not null,
+  role text not null default 'admin',
   "createdAt" timestamptz not null default now(),
   "createdBy" text
 );
+
+alter table public.ops_users add column if not exists role text not null default 'admin';
 
 alter table public.ops_users enable row level security;

@@ -5,12 +5,15 @@ import { useRouter } from "next/navigation";
 import { DeltaMark } from "@/components/mark";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { useI18n } from "@/i18n/language-context";
+import type { OpsRole } from "@/lib/ops-types";
 
 export function OpsShell({
   user,
+  role = "seller",
   children,
 }: {
   user: string;
+  role?: OpsRole;
   children: React.ReactNode;
 }) {
   const { t } = useI18n();
@@ -38,9 +41,11 @@ export function OpsShell({
             <Link href="/ops" className="hidden text-sm text-mist hover:text-paper sm:inline">
               {t.ops.inbox}
             </Link>
-            <Link href="/ops/admins" className="text-sm text-mist hover:text-paper">
-              {t.ops.admins}
-            </Link>
+            {role === "admin" ? (
+              <Link href="/ops/admins" className="text-sm text-mist hover:text-paper">
+                {t.ops.users}
+              </Link>
+            ) : null}
             <LanguageSwitcher />
             <button type="button" className="btn btn-ghost py-2 text-sm" onClick={logout}>
               {t.ops.logout}

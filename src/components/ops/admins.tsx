@@ -4,20 +4,23 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { OpsShell } from "./ops-shell";
 import { useI18n } from "@/i18n/language-context";
-import type { OpsUser } from "@/lib/ops-types";
+import type { OpsRole, OpsUser } from "@/lib/ops-types";
 
 export function OpsAdmins() {
   const { t, lang } = useI18n();
   const router = useRouter();
   const [user, setUser] = useState("");
+  const [role, setRole] = useState<OpsRole>("admin");
   const [admins, setAdmins] = useState<OpsUser[] | null>(null);
   const [error, setError] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [newRole, setNewRole] = useState<OpsRole>("seller");
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editUser, setEditUser] = useState("");
   const [editPass, setEditPass] = useState("");
+  const [editRole, setEditRole] = useState<OpsRole>("seller");
 
   function mapError(code: string) {
     const map: Record<string, string> = {
@@ -26,6 +29,7 @@ export function OpsAdmins() {
       "invalid-username": t.ops.badUser,
       "last-admin": t.ops.lastAdmin,
       self: t.ops.cannotRemoveSelf,
+      "need-role-column": t.ops.needRoleColumn,
     };
     return map[code] || code;
   }
@@ -38,13 +42,24 @@ export function OpsAdmins() {
     }
     const s = await session.json();
     setUser(s.user);
+    setRole(s.role === "admin" ? "admin" : "seller");
+    if (s.role !== "admin") {
+      router.replace("/ops");
+      return;
+    }
     const res = await fetch("/api/ops/admins");
     const data = await res.json();
+    if (res.status === 403) {
+      router.replace("/ops");
+      return;
+    }
     if (!res.ok) {
       setError(
         data.error === "no-table" || String(data.error).includes("ops_users")
           ? t.ops.needTable
-          : String(data.error ?? "error"),
+          : data.error === "need-role-column"
+            ? t.ops.needRoleColumn
+            : String(data.error ?? "error"),
       );
       setAdmins([]);
       return;
@@ -65,7 +80,7 @@ export function OpsAdmins() {
     const res = await fetch("/api/ops/admins", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ username, password, role: newRole }),
     });
     const data = await res.json();
     setBusy(false);
@@ -75,6 +90,7 @@ export function OpsAdmins() {
     }
     setUsername("");
     setPassword("");
+    setNewRole("seller");
     await load();
   }
 
@@ -82,6 +98,7 @@ export function OpsAdmins() {
     setEditingId(admin.id);
     setEditUser(admin.username);
     setEditPass("");
+    setEditRole(admin.role);
     setError("");
   }
 
@@ -96,6 +113,7 @@ export function OpsAdmins() {
       body: JSON.stringify({
         username: editUser,
         password: editPass,
+        role: editRole,
       }),
     });
     const data = await res.json();
@@ -131,10 +149,12 @@ export function OpsAdmins() {
     );
   }
 
+  const adminCount = admins.filter((a) => a.role === "admin").length;
+
   return (
-    <OpsShell user={user}>
+    <OpsShell user={user} role={role}>
       <div className="mx-auto max-w-3xl px-5 py-10">
-        <p className="label text-gold">{t.ops.admins}</p>
+        <p className="label text-gold">{t.ops.users}</p>
         <h1 className="mt-2 font-display text-4xl">{t.ops.addAdmin}</h1>
 
         <form onSubmit={create} className="mt-8 space-y-4 rounded-3xl border border-paper/10 bg-steel p-6">
@@ -163,6 +183,20 @@ export function OpsAdmins() {
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
+          <div>
+            <label className="label" htmlFor="nr">
+              {t.ops.role}
+            </label>
+            <select
+              id="nr"
+              className="field"
+              value={newRole}
+              onChange={(e) => setNewRole(e.target.value as OpsRole)}
+            >
+              <option value="seller">{t.ops.roleSeller}</option>
+              <option value="admin">{t.ops.roleAdmin}</option>
+            </select>
+          </div>
           {error && <p className="text-sm text-signal">{error}</p>}
           <button type="submit" className="btn btn-primary" disabled={busy}>
             {busy ? <span className="spin" /> : null}
@@ -173,7 +207,8 @@ export function OpsAdmins() {
         <ul className="mt-8 space-y-3">
           {admins.map((admin) => {
             const isSelf = admin.username === user;
-            const canDelete = !isSelf && admins.length > 1;
+            const wouldRemoveLastAdmin = admin.role === "admin" && adminCount <= 1;
+            const canDelete = !isSelf && !wouldRemoveLastAdmin;
             const editing = editingId === admin.id;
             return (
               <li
@@ -208,6 +243,20 @@ export function OpsAdmins() {
                         onChange={(e) => setEditPass(e.target.value)}
                       />
                     </div>
+                    <div>
+                      <label className="label" htmlFor={`er-${admin.id}`}>
+                        {t.ops.role}
+                      </label>
+                      <select
+                        id={`er-${admin.id}`}
+                        className="field"
+                        value={editRole}
+                        onChange={(e) => setEditRole(e.target.value as OpsRole)}
+                      >
+                        <option value="seller">{t.ops.roleSeller}</option>
+                        <option value="admin">{t.ops.roleAdmin}</option>
+                      </select>
+                    </div>
                     <div className="flex flex-wrap gap-2">
                       <button type="submit" className="btn btn-primary py-2 text-sm" disabled={busy}>
                         {t.ops.save}
@@ -225,7 +274,12 @@ export function OpsAdmins() {
                 ) : (
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <p className="font-semibold">{admin.username}</p>
+                      <p className="font-semibold">
+                        {admin.username}{" "}
+                        <span className="text-xs font-normal uppercase tracking-wider text-gold">
+                          {admin.role === "admin" ? t.ops.roleAdmin : t.ops.roleSeller}
+                        </span>
+                      </p>
                       <p className="text-xs text-mist">
                         {t.ops.createdBy} {admin.createdBy} ·{" "}
                         {new Date(admin.createdAt).toLocaleString(
@@ -249,7 +303,7 @@ export function OpsAdmins() {
                         title={
                           isSelf
                             ? t.ops.cannotRemoveSelf
-                            : admins.length <= 1
+                            : wouldRemoveLastAdmin
                               ? t.ops.lastAdmin
                               : undefined
                         }
