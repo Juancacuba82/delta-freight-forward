@@ -15,6 +15,20 @@ export function OpsAdmins() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editUser, setEditUser] = useState("");
+  const [editPass, setEditPass] = useState("");
+
+  function mapError(code: string) {
+    const map: Record<string, string> = {
+      exists: t.ops.exists,
+      "weak-password": t.ops.weak,
+      "invalid-username": t.ops.badUser,
+      "last-admin": t.ops.lastAdmin,
+      self: t.ops.cannotRemoveSelf,
+    };
+    return map[code] || code;
+  }
 
   async function load() {
     const session = await fetch("/api/ops/session");
@@ -27,9 +41,11 @@ export function OpsAdmins() {
     const res = await fetch("/api/ops/admins");
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error === "no-table" || String(data.error).includes("ops_users")
-        ? t.ops.needTable
-        : String(data.error ?? "error"));
+      setError(
+        data.error === "no-table" || String(data.error).includes("ops_users")
+          ? t.ops.needTable
+          : String(data.error ?? "error"),
+      );
       setAdmins([]);
       return;
     }
@@ -54,12 +70,7 @@ export function OpsAdmins() {
     const data = await res.json();
     setBusy(false);
     if (!res.ok) {
-      const map: Record<string, string> = {
-        exists: t.ops.exists,
-        "weak-password": t.ops.weak,
-        "invalid-username": t.ops.badUser,
-      };
-      setError(map[data.error] || data.error);
+      setError(mapError(data.error));
       return;
     }
     setUsername("");
@@ -67,13 +78,46 @@ export function OpsAdmins() {
     await load();
   }
 
-  async function remove(id: string) {
+  function startEdit(admin: OpsUser) {
+    setEditingId(admin.id);
+    setEditUser(admin.username);
+    setEditPass("");
+    setError("");
+  }
+
+  async function saveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingId) return;
     setBusy(true);
-    const res = await fetch(`/api/ops/admins/${id}`, { method: "DELETE" });
+    setError("");
+    const res = await fetch(`/api/ops/admins/${editingId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        username: editUser,
+        password: editPass,
+      }),
+    });
+    const data = await res.json();
     setBusy(false);
     if (!res.ok) {
-      const data = await res.json();
-      setError(data.error);
+      setError(mapError(data.error));
+      return;
+    }
+    setEditingId(null);
+    setEditPass("");
+    await load();
+  }
+
+  async function remove(id: string) {
+    if (!window.confirm(t.ops.confirmRemove)) return;
+    setBusy(true);
+    setError("");
+    const res = await fetch(`/api/ops/admins/${id}`, { method: "DELETE" });
+    const data = await res.json().catch(() => ({}));
+    setBusy(false);
+    if (!res.ok) {
+      setError(mapError(data.error));
       return;
     }
     await load();
@@ -127,32 +171,98 @@ export function OpsAdmins() {
         </form>
 
         <ul className="mt-8 space-y-3">
-          {admins.map((admin) => (
-            <li
-              key={admin.id}
-              className="flex items-center justify-between gap-3 rounded-2xl border border-paper/10 bg-steel px-5 py-4"
-            >
-              <div>
-                <p className="font-semibold">{admin.username}</p>
-                <p className="text-xs text-mist">
-                  {t.ops.createdBy} {admin.createdBy} ·{" "}
-                  {new Date(admin.createdAt).toLocaleString(
-                    lang === "es" ? "es-US" : "en-US",
-                  )}
-                </p>
-              </div>
-              {admin.username !== user && admins.length > 1 && (
-                <button
-                  type="button"
-                  className="btn btn-ghost py-2 text-sm"
-                  disabled={busy}
-                  onClick={() => remove(admin.id)}
-                >
-                  {t.ops.remove}
-                </button>
-              )}
-            </li>
-          ))}
+          {admins.map((admin) => {
+            const isSelf = admin.username === user;
+            const canDelete = !isSelf && admins.length > 1;
+            const editing = editingId === admin.id;
+            return (
+              <li
+                key={admin.id}
+                className="rounded-2xl border border-paper/10 bg-steel px-5 py-4"
+              >
+                {editing ? (
+                  <form onSubmit={saveEdit} className="space-y-3">
+                    <div>
+                      <label className="label" htmlFor={`eu-${admin.id}`}>
+                        {t.ops.user}
+                      </label>
+                      <input
+                        id={`eu-${admin.id}`}
+                        className="field"
+                        value={editUser}
+                        autoComplete="off"
+                        onChange={(e) => setEditUser(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="label" htmlFor={`ep-${admin.id}`}>
+                        {t.ops.newPassword}
+                      </label>
+                      <input
+                        id={`ep-${admin.id}`}
+                        className="field"
+                        type="password"
+                        value={editPass}
+                        placeholder={t.ops.passwordHint}
+                        autoComplete="new-password"
+                        onChange={(e) => setEditPass(e.target.value)}
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="submit" className="btn btn-primary py-2 text-sm" disabled={busy}>
+                        {t.ops.save}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost py-2 text-sm"
+                        disabled={busy}
+                        onClick={() => setEditingId(null)}
+                      >
+                        {t.ops.cancel}
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="font-semibold">{admin.username}</p>
+                      <p className="text-xs text-mist">
+                        {t.ops.createdBy} {admin.createdBy} ·{" "}
+                        {new Date(admin.createdAt).toLocaleString(
+                          lang === "es" ? "es-US" : "en-US",
+                        )}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className="btn btn-ghost py-2 text-sm"
+                        disabled={busy}
+                        onClick={() => startEdit(admin)}
+                      >
+                        {t.ops.edit}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost py-2 text-sm"
+                        disabled={busy || !canDelete}
+                        title={
+                          isSelf
+                            ? t.ops.cannotRemoveSelf
+                            : admins.length <= 1
+                              ? t.ops.lastAdmin
+                              : undefined
+                        }
+                        onClick={() => canDelete && remove(admin.id)}
+                      >
+                        {t.ops.remove}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </div>
     </OpsShell>

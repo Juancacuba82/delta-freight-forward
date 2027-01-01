@@ -88,6 +88,53 @@ export async function createOpsUser(
   };
 }
 
+export async function updateOpsUser(
+  id: string,
+  _actor: string,
+  patch: { username?: string; password?: string },
+): Promise<{ admin: OpsUser; previousUsername: string }> {
+  const sb = await supabaseConfig();
+  if (!sb) throw new Error("no-db");
+  const all = await listOpsUsers();
+  const target = all.find((u) => u.id === id);
+  if (!target) throw new Error("not-found");
+
+  const body: Record<string, string> = {};
+  if (patch.username !== undefined) {
+    const clean = patch.username.trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,32}$/.test(clean)) throw new Error("invalid-username");
+    if (clean !== target.username) {
+      const taken = await getByUsername(clean);
+      if (taken) throw new Error("exists");
+    }
+    body.username = clean;
+  }
+  if (patch.password !== undefined && patch.password.length > 0) {
+    if (patch.password.length < 8) throw new Error("weak-password");
+    body.passwordHash = hashPassword(patch.password);
+  }
+  if (Object.keys(body).length === 0) {
+    return { admin: target, previousUsername: target.username };
+  }
+
+  const res = await fetch(
+    `${sb.url}/rest/v1/ops_users?id=eq.${encodeURIComponent(id)}`,
+    { method: "PATCH", headers: sb.headers, body: JSON.stringify(body) },
+  );
+  if (!res.ok) throw new Error("update-failed");
+  const rows = (await res.json()) as OpsUser[];
+  const saved = rows[0];
+  return {
+    previousUsername: target.username,
+    admin: {
+      id: saved?.id ?? target.id,
+      username: saved?.username ?? body.username ?? target.username,
+      createdAt: saved?.createdAt ?? target.createdAt,
+      createdBy: saved?.createdBy ?? target.createdBy,
+    },
+  };
+}
+
 export async function deleteOpsUser(id: string, actor: string) {
   const sb = await supabaseConfig();
   if (!sb) throw new Error("no-db");
