@@ -185,7 +185,7 @@ export const translations = {
       needTable: "The users table is missing in the database. Run the SQL for ops_users once in Supabase.",
       exists: "That username already exists",
       weak: "Password must be at least 8 characters",
-      badUser: "Username: 3–32 letters, numbers, dot, dash or underscore",
+      badUser: "Use a name of 2–64 characters",
     },
   },
   es: {
@@ -373,7 +373,7 @@ export const translations = {
       needTable: "Falta la tabla de usuarios en la base. Ejecuta una vez el SQL de ops_users en Supabase.",
       exists: "Ese usuario ya existe",
       weak: "La contraseña debe tener al menos 8 caracteres",
-      badUser: "Usuario: 3–32 letras, números, punto, guion o guion bajo",
+      badUser: "Use un nombre de 2 a 64 caracteres",
     },
   },
 };

@@ -14,22 +14,37 @@ function sign(payload: string) {
 
 export function makeSession(username: string) {
   const exp = Date.now() + MAX_AGE * 1000;
-  const payload = `${username}.${exp}`;
+  const payload = Buffer.from(JSON.stringify({ u: username, exp }), "utf8").toString(
+    "base64url",
+  );
   return `${payload}.${sign(payload)}`;
 }
 
 export function readSession(token: string | undefined) {
   if (!token) return null;
-  const parts = token.split(".");
-  if (parts.length !== 3) return null;
-  const [username, exp, sig] = parts;
-  const payload = `${username}.${exp}`;
+  const cut = token.lastIndexOf(".");
+  if (cut <= 0) return null;
+  const payload = token.slice(0, cut);
+  const sig = token.slice(cut + 1);
   const expected = sign(payload);
   const a = Buffer.from(sig);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
-  if (Number(exp) < Date.now()) return null;
-  return username;
+
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
+      u?: string;
+      exp?: number;
+    };
+    if (!data.u || !data.exp || data.exp < Date.now()) return null;
+    return data.u;
+  } catch {
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    const [username, exp] = parts;
+    if (Number(exp) < Date.now()) return null;
+    return username;
+  }
 }
 
 export async function getOpsUser() {

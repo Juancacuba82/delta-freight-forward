@@ -12,6 +12,14 @@ function asRole(value: unknown): OpsRole {
   return value === "seller" ? "seller" : "admin";
 }
 
+export function normalizeUsername(username: string) {
+  return username.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+function validUsername(username: string) {
+  return username.length >= 2 && username.length <= 64 && /^[\p{L}\p{N} .'_-]+$/u.test(username);
+}
+
 function publicUser(row: Pick<OpsUserRow, "id" | "username" | "createdAt" | "createdBy" | "role">): OpsUser {
   return {
     id: row.id,
@@ -90,8 +98,8 @@ export async function createOpsUser(
   createdBy: string,
   role: OpsRole = "admin",
 ): Promise<OpsUser> {
-  const clean = username.trim().toLowerCase();
-  if (!/^[a-z0-9._-]{3,32}$/.test(clean)) {
+  const clean = normalizeUsername(username);
+  if (!validUsername(clean)) {
     throw new Error("invalid-username");
   }
   if (password.length < 8) throw new Error("weak-password");
@@ -149,8 +157,8 @@ export async function updateOpsUser(
   const adminCount = all.filter((u) => u.role === "admin").length;
   const body: Record<string, string> = {};
   if (patch.username !== undefined) {
-    const clean = patch.username.trim().toLowerCase();
-    if (!/^[a-z0-9._-]{3,32}$/.test(clean)) throw new Error("invalid-username");
+    const clean = normalizeUsername(patch.username);
+    if (!validUsername(clean)) throw new Error("invalid-username");
     if (clean !== target.username) {
       const taken = await getByUsername(clean);
       if (taken) throw new Error("exists");
@@ -206,7 +214,7 @@ export async function deleteOpsUser(id: string, actor: string) {
 }
 
 export async function verifyOpsLogin(username: string, password: string) {
-  const clean = username.trim().toLowerCase();
+  const clean = normalizeUsername(username);
   const row = await getByUsername(clean);
   if (row) {
     return verifyPassword(password, row.passwordHash) ? clean : null;
