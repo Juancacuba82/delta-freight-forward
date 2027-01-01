@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 import type { LeadPayload, LeadStatus, StoredLead } from "./lead";
+import { runtimeEnv } from "./runtime-env";
 import { supabaseConfig } from "./supabase-rest";
 
 const FILE = path.join(process.cwd(), "data", "leads.json");
@@ -57,7 +58,10 @@ export async function saveLead(payload: LeadPayload): Promise<StoredLead> {
 export async function listLeads(): Promise<StoredLead[]> {
   const sb = await supabaseConfig();
   if (!sb) {
-    throw new Error("supabase-not-configured");
+    const env = await runtimeEnv();
+    throw new Error(
+      `supabase-not-configured (${env.bindingNames?.join(",") || "none"})`,
+    );
   }
   const res = await fetch(
     `${sb.url}/rest/v1/leads?select=*&order=createdAt.desc`,
