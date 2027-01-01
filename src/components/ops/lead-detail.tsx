@@ -122,6 +122,18 @@ export function OpsLeadDetail() {
           </a>
         </div>
 
+        <button
+          type="button"
+          className="btn btn-ghost mt-8"
+          onClick={async () => {
+            if (!window.confirm(t.ops.confirmDeleteRequest)) return;
+            const res = await fetch(`/api/ops/leads/${lead.id}`, { method: "DELETE" });
+            if (res.ok) router.replace("/ops");
+          }}
+        >
+          {t.ops.deleteRequest}
+        </button>
+
         <dl className="mt-10 divide-y divide-paper/10 rounded-3xl border border-paper/10 bg-steel">
           {rows.map(([k, v]) => (
             <div key={k} className="grid grid-cols-[8rem_1fr] gap-4 px-5 py-3 text-sm">

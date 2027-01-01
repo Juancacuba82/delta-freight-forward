@@ -15,6 +15,7 @@ export function OpsInbox() {
   const [role, setRole] = useState<"admin" | "seller">("seller");
   const [leads, setLeads] = useState<StoredLead[] | null>(null);
   const [error, setError] = useState("");
+  const [busyId, setBusyId] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -42,6 +43,19 @@ export function OpsInbox() {
     })();
   }, [router]);
 
+  async function remove(id: string) {
+    if (!window.confirm(t.ops.confirmDeleteRequest)) return;
+    setBusyId(id);
+    const res = await fetch(`/api/ops/leads/${id}`, { method: "DELETE" });
+    setBusyId("");
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setError(data.error || "error");
+      return;
+    }
+    setLeads((current) => (current ?? []).filter((lead) => lead.id !== id));
+  }
+
   const statusLabel = {
     new: t.ops.new,
     contacted: t.ops.contacted,
@@ -68,11 +82,11 @@ export function OpsInbox() {
         ) : (
           <ul className="mt-8 space-y-3">
             {leads.map((lead) => (
-              <li key={lead.id}>
-                <Link
-                  href={`/ops/${lead.id}`}
-                  className="block rounded-2xl border border-paper/10 bg-steel p-5 transition hover:-translate-y-0.5 hover:border-gold/40"
-                >
+              <li
+                key={lead.id}
+                className="relative rounded-2xl border border-paper/10 bg-steel transition hover:border-gold/40"
+              >
+                <Link href={`/ops/${lead.id}`} className="block p-5 pr-28">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="font-mono text-sm text-gold">{lead.reference}</p>
@@ -100,6 +114,14 @@ export function OpsInbox() {
                     <Mail size={16} />
                   </div>
                 </Link>
+                <button
+                  type="button"
+                  className="btn btn-ghost absolute bottom-4 right-4 py-2 text-sm"
+                  disabled={busyId === lead.id}
+                  onClick={() => remove(lead.id)}
+                >
+                  {t.ops.deleteRequest}
+                </button>
               </li>
             ))}
           </ul>

@@ -100,3 +100,13 @@ export async function updateLeadStatus(id: string, status: LeadStatus) {
   const rows = (await res.json()) as StoredLead[];
   return rows[0] ?? null;
 }
+
+export async function deleteLead(id: string) {
+  const sb = await supabaseConfig();
+  if (!sb) throw new Error("supabase-not-configured");
+  const res = await fetch(
+    `${sb.url}/rest/v1/leads?id=eq.${encodeURIComponent(id)}`,
+    { method: "DELETE", headers: sb.headers },
+  );
+  if (!res.ok) throw new Error(`Supabase delete failed (${res.status})`);
+}
